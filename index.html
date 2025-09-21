@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="app_title">Color Picker Tool Kit</title>
+    <style>
+        :root {
+            --bg: #f4f7fa;
+            --fg: #222;
+            --card: #fff;
+            --muted: #666;
+            --border: #ddd;
+            --brand: #4caf50;
+            --brand-hover: #45a049
+        }
+
+        body.dark {
+            --bg: #1f1f1f;
+            --fg: #eee;
+            --card: #2a2a2a;
+            --muted: #bbb;
+            --border: #3a3a3a
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, Arial;
+            margin: 0;
+            padding: 20px;
+            background: var(--bg);
+            color: var(--fg);
+            transition: background .25s, color .25s
+        }
+
+        h1 {
+            text-align: center;
+            margin: 0 0 20px;
+            font-size: clamp(1.6rem, 2.5vw, 2.4rem);
+            font-weight: 700
+        }
+
+        h3 {
+            margin: 0 0 10px;
+            font-weight: 600
+        }
+
+        .section {
+            margin-top: 20px;
+            padding: 16px;
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .06);
+            border: 1px solid var(--border)
+        }
+
+        .row {
+            display: grid;
+            gap: 16px;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            align-items: start
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--fg);
+            outline: none;
+            font-size: 1rem
+        }
+
+        label.inline {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            font-size: 12px;
+            color: var(--muted)
+        }
+
+        button {
+            background: var(--brand);
+            color: #fff;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: .98rem;
+            transition: transform .1s, background .2s
+        }
+
+        button:hover {
+            background: var(--brand-hover)
+        }
+
+        button:active {
+            transform: translateY(1px)
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--fg);
+            border: 1px solid var(--border)
+        }
+
+        .pill {
+            display: inline-flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap
+        }
+
+        .topbar {
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+            align-items: center
+        }
+
+        .lang-wrap {
+            display: flex;
+            gap: 8px;
+            align-items: center
+        }
+
+        canvas {
+            max-width: min(560px, 90vw);
+            max-height: 60vh;
+            width: 100%;
+            height: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border)
+        }
+
+        #colorDisplay {
+            width: 140px;
+            height: 140px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            margin-top: 10px;
+            display: grid;
+            place-items: center;
+            font-weight: 600;
+            cursor: pointer
+        }
+
+        .color-box-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px
+        }
+
+        .color-box {
+            width: 52px;
+            height: 52px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            display: grid;
+            place-items: end;
+            position: relative;
+            transition: transform .15s;
+            overflow: visible
+        }
+
+        .color-box:hover {
+            transform: scale(1.06)
+        }
+
+        .chip {
+            position: absolute;
+            right: 4px;
+            bottom: 4px;
+            font-size: 10px;
+            background: rgba(0, 0, 0, .78);
+            color: #fff;
+            padding: 2px 6px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .15s;
+            white-space: nowrap;
+            z-index: 2;
+            filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .4));
+            user-select: none
+        }
+
+        .color-box:hover .chip {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .copy-btn {
+            all: unset;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, .15);
+            cursor: pointer
+        }
+
+        .copy-btn:hover {
+            background: rgba(255, 255, 255, .25)
+        }
+
+        .canvas-wrap {
+            position: relative
+        }
+
+        .canvas-wrap .hint {
+            position: absolute;
+            inset: auto 10px 10px auto;
+            background: rgba(0, 0, 0, .65);
+            color: #fff;
+            padding: 6px 8px;
+            border-radius: 6px;
+            font-size: 12px
+        }
+
+        .muted {
+            color: var(--muted)
+        }
+
+        .kbd {
+            font-family: ui-monospace, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            padding: 2px 4px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            cursor: pointer
+        }
+
+        .today-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: var(--card)
+        }
+
+        .swatch-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 1px solid var(--border)
+        }
+
+        #savedColorsList {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px
+        }
+
+        .saved {
+            display: grid;
+            gap: 6px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px;
+            background: transparent
+        }
+
+        .saved .swatch {
+            width: 100%;
+            height: 56px;
+            border-radius: 6px;
+            border: 1px solid var(--border)
+        }
+
+        .saved .meta {
+            display: grid;
+            gap: 2px;
+            text-align: center;
+            font-size: 12px
+        }
+
+        .saved .meta strong {
+            color: var(--fg);
+            font-weight: 700;
+            font-size: 12px
+        }
+
+        .saved .meta span {
+            color: var(--muted);
+            font-size: 12px
+        }
+
+        .saved .actions {
+            display: flex;
+            justify-content: center;
+            align-items: center
+        }
+
+        #saveSeriesControls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center
+        }
+
+        #savedSeriesList {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px
+        }
+
+        .series-card {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            background: transparent;
+            display: grid;
+            gap: 8px
+        }
+
+        .series-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+
+        .series-title {
+            font-size: 14px;
+            font-weight: 600
+        }
+
+        .series-swatches {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px
+        }
+
+        .series-swatches .sw {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            border: 1px solid var(--border)
+        }
+
+        .series-actions {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap
+        }
+
+        .rec-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px
+        }
+
+        .rec-group {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            background: transparent
+        }
+
+        .rec-group.full {
+            grid-column: 1/-1
+        }
+
+        .rec-title {
+            margin: 0 0 6px;
+            font-size: 12px;
+            color: var(--muted);
+            text-align: left
+        }
+
+        @media(max-width:720px) {
+            .rec-grid {
+                grid-template-columns: 1fr
+            }
+        }
+
+        details.tip {
+            border: 1px dashed var(--border);
+            border-radius: 8px;
+            padding: 8px;
+            background: transparent
+        }
+
+        details.tip[open] {
+            background: rgba(0, 0, 0, 0.02)
+        }
+
+        .tip summary {
+            cursor: pointer;
+            user-select: none;
+            font-size: 12px;
+            color: var(--muted)
+        }
+
+        .param-desc {
+            margin-top: 6px;
+            font-size: 12px;
+            color: var(--muted);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 6px;
+            line-height: 1.5
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 12px;
+            align-items: start
+        }
+
+        .preview-card {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            background: transparent;
+            display: grid;
+            gap: 8px
+        }
+
+        .preview-title {
+            font-size: 13px;
+            color: var(--muted);
+            margin: 0;
+            text-align: center
+        }
+
+        canvas.preview {
+            width: 100%;
+            height: auto;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--card)
+        }
+
+        .checker {
+            background: linear-gradient(45deg, #ccc 25%, transparent 25%) 0 0/12px 12px, linear-gradient(45deg, transparent 75%, #ccc 75%) 0 0/12px 12px, linear-gradient(45deg, transparent 25%, #ccc 25%) 6px 6px/12px 12px, linear-gradient(45deg, #ccc 75%, transparent 75%) 6px 6px/12px 12px
+        }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <h1 data-i18n="heading">Color Picker Tool Kit</h1>
+        <div class="lang-wrap">
+            <label for="langSelect" class="muted" data-i18n="lang_label">Language</label>
+            <select id="langSelect" style="width:auto">
+                <option value="en">English</option>
+                <option value="zh-TW">繁體中文</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="section pill">
+        <label class="pill"><input type="checkbox" id="darkModeToggle" /> <span data-i18n="dark_mode">Dark
+                mode</span></label>
+        <span class="muted"></span>
+        <span class="today-pill" id="todayColorPill" data-i18n-title="today_tip"
+            title="Click to copy; long-press to toggle HEX/RGB/HSL">
+            <span class="muted" data-i18n="today_label">Today's Color</span>
+            <span class="swatch-dot" id="todaySwatch"></span>
+            <span class="kbd" id="todayColorText">—</span>
+        </span>
+    </div>
+
+    <div class="section">
+        <div class="row">
+            <div>
+                <input type="file" id="uploadImage" accept="image/*" />
+                <div class="canvas-wrap" id="canvasWrap">
+                    <canvas id="imageCanvas" width="480" height="360"></canvas>
+                    <span class="hint" data-i18n="canvas_hint">Drop an image here or move the cursor to sample</span>
+                </div>
+            </div>
+            <div>
+                <p class="muted">
+                    <span data-i18n="hover_color">Hover color:</span>
+                    <span id="hoverColor" class="kbd" data-i18n-title="click_copy" title="Click to copy">—</span>
+                    <span class="kbd" id="hoverHex" data-i18n-title="click_copy" title="Click to copy">—</span>
+                    <strong id="hoverColorName"></strong>
+                </p>
+                <label for="colorInput" data-i18n="enter_hex_rgb">Enter HEX or RGB:</label>
+                <div class="pill" style="gap:8px;">
+                    <input type="text" id="colorInput" data-i18n-placeholder="placeholder_hex_rgb"
+                        placeholder="#FF0000 or rgb(255,0,0)" />
+                    <button id="applyBtn" data-i18n="apply">Apply</button>
+                </div>
+                <div id="colorDisplay" class="kbd" data-i18n-title="main_chip_tip"
+                    title="Long-press to toggle HEX/RGB/HSL. Click to copy">—</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h3 data-i18n="rec_colors">Recommended Colors</h3>
+        <div class="rec-grid">
+            <div class="rec-group">
+                <p class="rec-title" data-i18n="shades_title">Shades (dark → light)</p>
+                <div id="shades" class="color-box-container"></div>
+            </div>
+            <div class="rec-group">
+                <p class="rec-title" data-i18n="hues_title">Hue Variations</p>
+                <div id="hues" class="color-box-container"></div>
+            </div>
+            <div class="rec-group">
+                <p class="rec-title" data-i18n="alpha_title">Alpha Steps (20%)</p>
+                <div id="alphas" class="color-box-container"></div>
+            </div>
+            <div class="rec-group">
+                <p class="rec-title" data-i18n="style_title">Style Suggestions (complementary/contrast)</p>
+                <div id="aiColors" class="color-box-container"></div>
+            </div>
+            <div class="rec-group full">
+                <p class="rec-title" data-i18n="custom_title">Custom Generate (based on current color)</p>
+                <div class="pill" id="customControls" style="gap:10px; margin-bottom:8px;">
+                    <label class="inline" data-i18n-title="start_offset_tip"
+                        title="Offset from current hue (0–359)"><span data-i18n="start_offset">Start Offset°</span>
+                        <input type="number" id="genStart" min="0" max="359" value="0" style="width:90px;">
+                    </label>
+                    <label class="inline" data-i18n-title="hue_step_tip" title="Hue step between swatches (1–180)"><span
+                            data-i18n="hue_step">Hue Step°</span>
+                        <input type="number" id="genStep" min="1" max="180" value="30" style="width:90px;">
+                    </label>
+                    <label class="inline" data-i18n-title="count_tip" title="Number of swatches (1–12)"><span
+                            data-i18n="count">Count</span>
+                        <input type="number" id="genCount" min="1" max="12" value="6" style="width:80px;">
+                    </label>
+                    <label class="inline" data-i18n-title="s_tip" title="Saturation (0–100)"><span
+                            data-i18n="s_label">S%</span>
+                        <input type="number" id="genS" min="0" max="100" value="60" style="width:80px;">
+                    </label>
+                    <label class="inline" data-i18n-title="l_tip" title="Lightness (0–100)"><span
+                            data-i18n="l_label">L%</span>
+                        <input type="number" id="genL" min="0" max="100" value="50" style="width:80px;">
+                    </label>
+                    <button id="saveCustomGenSeriesBtn" class="btn-ghost" data-i18n="save_as_series"
+                        title="Save the custom-generated swatches below as a series">Save as Series</button>
+                </div>
+
+                <details class="tip">
+                    <summary data-i18n="show_param_tips">Show parameter tips</summary>
+                    <div class="param-desc">
+                        <div><strong data-i18n="start_offset">Start Offset°</strong><span>：</span><span
+                                data-i18n="start_offset_desc">Offset to the right from current hue (0–359).</span></div>
+                        <div><strong data-i18n="hue_step">Hue Step°</strong><span>：</span><span
+                                data-i18n="hue_step_desc">Hue difference between neighbors (1–180).</span></div>
+                        <div><strong data-i18n="count">Count</strong><span>：</span><span data-i18n="count_desc">Number
+                                of swatches to generate (1–12).</span></div>
+                        <div><strong data-i18n="s_label">S%</strong><span>：</span><span data-i18n="s_desc">0 near gray,
+                                100 very vivid.</span></div>
+                        <div><strong data-i18n="l_label">L%</strong><span>：</span><span data-i18n="l_desc">0 black, 50
+                                neutral, 100 white.</span></div>
+                    </div>
+                </details>
+
+                <div id="customGen" class="color-box-container" style="margin-top:6px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h3 data-i18n="save_swatches">Save Your Swatches</h3>
+        <div class="pill" style="gap:8px;margin-bottom:8px;">
+            <button id="saveBtn" data-i18n="save_current">Save Current Color</button>
+            <button id="saveCustomAsSeriesBtn" class="btn-ghost" data-i18n="build_from_saved"
+                title="Create a series from saved single swatches below">Build Series from Saved</button>
+            <span class="muted" style="margin-left:auto;" data-i18n="limit_note">(up to 10)</span>
+        </div>
+        <div id="savedColorsList"></div>
+    </div>
+
+    <div class="section">
+        <h3 data-i18n="save_recs_series">Save Recommendations as Series</h3>
+        <div id="saveSeriesControls">
+            <label class="pill"><input type="checkbox" id="incShades" checked> <span
+                    data-i18n="shades_chk">Shades</span></label>
+            <label class="pill"><input type="checkbox" id="incHues" checked> <span
+                    data-i18n="hues_chk">Hues</span></label>
+            <label class="pill"><input type="checkbox" id="incAlpha" checked> <span
+                    data-i18n="alpha_chk">Alpha</span></label>
+            <label class="pill"><input type="checkbox" id="incAI" checked> <span
+                    data-i18n="style_chk">Style</span></label>
+            <label class="pill"><input type="checkbox" id="splitSeries"> <span data-i18n="split_series">Split into
+                    sub-series</span></label>
+            <button id="saveSeriesBtn" style="margin-left:auto;" data-i18n="save_selected">Save Selected</button>
+        </div>
+    </div>
+
+    <div class="section">
+        <h3 data-i18n="saved_series">Saved Series</h3>
+        <div id="savedSeriesList"></div>
+    </div>
+
+    <div class="section">
+        <h3 data-i18n="previews">Palette Previews</h3>
+        <div class="pill" style="gap:8px; margin-bottom:10px;">
+            <label for="paletteSelect" data-i18n="choose_series">Choose series:</label>
+            <select id="paletteSelect">
+                <option value="" data-i18n="select_series_opt">— Select a saved series —</option>
+            </select>
+            <button id="refreshPreviews" class="btn-ghost" data-i18n="render_btn">Render</button>
+            <span class="muted" data-i18n="preview_note">(The selected series colors will color the charts)</span>
+        </div>
+        <div class="preview-grid">
+            <div class="preview-card">
+                <p class="preview-title" data-i18n="bar_chart">Bar Chart</p>
+                <canvas id="barChart" class="preview" width="480" height="260"></canvas>
+            </div>
+            <div class="preview-card">
+                <p class="preview-title" data-i18n="stacked_chart">Stacked Bar</p>
+                <canvas id="stackedChart" class="preview" width="480" height="260"></canvas>
+            </div>
+            <div class="preview-card">
+                <p class="preview-title" data-i18n="pie_chart">Pie Chart</p>
+                <canvas id="pieChart" class="preview" width="480" height="260"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const $ = s => document.querySelector(s);
+        const STRINGS = {
+            "en": {
+                "app_title": "Color Picker Tool Kit",
+                "heading": "Color Picker Tool Kit",
+                "lang_label": "Language",
+                "dark_mode": "Dark mode",
+                "today_label": "Today's Color",
+                "today_tip": "Click to copy; long-press to toggle HEX/RGB/HSL",
+                "canvas_hint": "Drop an image here or move the cursor to sample",
+                "hover_color": "Hover color:",
+                "click_copy": "Click to copy",
+                "enter_hex_rgb": "Enter HEX or RGB:",
+                "placeholder_hex_rgb": "#FF0000 or rgb(255,0,0)",
+                "apply": "Apply",
+                "main_chip_tip": "Long-press to toggle HEX/RGB/HSL. Click to copy",
+                "rec_colors": "Recommended Colors",
+                "shades_title": "Shades (dark → light)",
+                "hues_title": "Hue Variations",
+                "alpha_title": "Alpha Steps (20%)",
+                "style_title": "Style Suggestions (complementary/contrast)",
+                "custom_title": "Custom Generate (based on current color)",
+                "start_offset": "Start Offset°",
+                "hue_step": "Hue Step°",
+                "count": "Count",
+                "s_label": "S%",
+                "l_label": "L%",
+                "save_as_series": "Save as Series",
+                "show_param_tips": "Show parameter tips",
+                "start_offset_desc": "Offset to the right from current hue (0–359).",
+                "hue_step_desc": "Hue difference between neighbors (1–180).",
+                "count_desc": "Number of swatches to generate (1–12).",
+                "s_desc": "0 near gray, 100 very vivid.",
+                "l_desc": "0 black, 50 neutral, 100 white.",
+                "save_swatches": "Save Your Swatches",
+                "save_current": "Save Current Color",
+                "build_from_saved": "Build Series from Saved",
+                "limit_note": "(up to 10)",
+                "save_recs_series": "Save Recommendations as Series",
+                "shades_chk": "Shades",
+                "hues_chk": "Hues",
+                "alpha_chk": "Alpha",
+                "style_chk": "Style",
+                "split_series": "Split into sub-series",
+                "save_selected": "Save Selected",
+                "saved_series": "Saved Series",
+                "previews": "Palette Previews",
+                "choose_series": "Choose series:",
+                "select_series_opt": "— Select a saved series —",
+                "render_btn": "Render",
+                "preview_note": "(The selected series colors will color the charts)",
+                "bar_chart": "Bar Chart",
+                "stacked_chart": "Stacked Bar",
+                "pie_chart": "Pie Chart",
+                "btn_copy": "Copy",
+                "btn_copied": "Copied",
+                "btn_delete": "Delete",
+                "btn_rename": "Rename",
+                "alert_gen_first": "Generate some swatches in \"Custom Generate\" first.",
+                "prompt_series_name": "Series name:",
+                "default_series_custom": "Custom",
+                "alert_unable_copy": "Unable to copy to clipboard",
+                "alert_img_fail": "Failed to load image. Please choose another file.",
+                "alert_limit": "You have reached the limit of 10 swatches. Please delete some first.",
+                "alert_pick_first": "Pick a color from the image or the input field first.",
+                "alert_no_saved": "No saved swatches yet.",
+                "prompt_series_custom": "Custom Series",
+                "alert_nothing_save": "No colors to save.",
+                "alert_select_one": "Please select at least one source.",
+                "series_title_generic": "Series",
+                "empty_preview_msg": "Create/select a series above",
+                "rename_series_prompt": "Rename series:",
+                "alert_invalid_input": "Enter a valid #HEX or rgb(r,g,b).",
+                "chip_longpress": "Click to copy; long-press to toggle",
+                "chip_rgba_longpress": "Click to copy RGBA; long-press to toggle"
+            },
+            "zh-TW": {
+                "app_title": "顏色挑選小工具",
+                "heading": "顏色挑選小工具",
+                "lang_label": "語言",
+                "dark_mode": "深色模式",
+                "today_label": "今日顏色",
+                "today_tip": "點擊複製；長按切換 HEX/RGB/HSL",
+                "canvas_hint": "拖放圖片到此或用滑鼠移動取色",
+                "hover_color": "滑鼠顏色：",
+                "click_copy": "點擊可複製",
+                "enter_hex_rgb": "輸入 HEX 或 RGB：",
+                "placeholder_hex_rgb": "#FF0000 或 rgb(255,0,0)",
+                "apply": "套用",
+                "main_chip_tip": "長按切換 HEX/RGB/HSL，點擊可複製",
+                "rec_colors": "推薦顏色",
+                "shades_title": "深淺變化",
+                "hues_title": "不同色相",
+                "alpha_title": "透明度變化（20%級距）",
+                "style_title": "風格推薦（補色／對比）",
+                "custom_title": "自訂產生（依目前顏色）",
+                "start_offset": "起始偏移°",
+                "hue_step": "色相步進°",
+                "count": "數量",
+                "s_label": "S%",
+                "l_label": "L%",
+                "save_as_series": "儲存為系列",
+                "show_param_tips": "顯示參數小提示",
+                "start_offset_desc": "從目前顏色的色相開始往右偏移的起點（0–359）。",
+                "hue_step_desc": "相鄰兩色票的色相差（1–180）。",
+                "count_desc": "要產生的色票個數（1–12）。",
+                "s_desc": "0 近灰、100 極鮮豔。",
+                "l_desc": "0 黑、50 中性、100 白。",
+                "save_swatches": "儲存你的色票",
+                "save_current": "儲存目前顏色",
+                "build_from_saved": "從已儲存色票建立系列",
+                "limit_note": "（最多 10 個）",
+                "save_recs_series": "儲存推薦為系列",
+                "shades_chk": "深淺變化",
+                "hues_chk": "不同色相",
+                "alpha_chk": "透明度變化",
+                "style_chk": "風格推薦",
+                "split_series": "拆分為多個子系列",
+                "save_selected": "儲存所選推薦",
+                "saved_series": "已儲存的系列",
+                "previews": "配色示意圖",
+                "choose_series": "選擇系列：",
+                "select_series_opt": "— 請選擇已儲存的系列 —",
+                "render_btn": "重新渲染",
+                "preview_note": "（將用選定系列顏色為圖表上色）",
+                "bar_chart": "長條圖",
+                "stacked_chart": "累積長條圖",
+                "pie_chart": "圓餅圖",
+                "btn_copy": "複製",
+                "btn_copied": "已複製",
+                "btn_delete": "刪除",
+                "btn_rename": "重新命名",
+                "alert_gen_first": "請先在「自訂產生」產生色票",
+                "prompt_series_name": "請輸入系列名稱：",
+                "default_series_custom": "自訂產生",
+                "alert_unable_copy": "無法複製到剪貼簿",
+                "alert_img_fail": "無法載入影像，請選擇其他檔案",
+                "alert_limit": "色票已達 10 個上限；請先刪除一些再新增。",
+                "alert_pick_first": "請先從圖片或輸入欄位選擇顏色",
+                "alert_no_saved": "目前沒有已儲存的色票。",
+                "prompt_series_custom": "自訂系列",
+                "alert_nothing_save": "沒有可儲存的顏色。",
+                "alert_select_one": "請至少選擇一個來源。",
+                "series_title_generic": "系列",
+                "empty_preview_msg": "請先在上方建立/選擇系列",
+                "rename_series_prompt": "重新命名系列：",
+                "alert_invalid_input": "請輸入合法的 #HEX 或 rgb(r,g,b)",
+                "chip_longpress": "點擊複製；長按切換",
+                "chip_rgba_longpress": "點擊複製 RGBA；長按切換"
+            }
+        };
+
+        function t(key) { const lang = getLang(); return (STRINGS[lang] && STRINGS[lang][key]) || (STRINGS["en"][key] || key) }
+        function getLang() { return localStorage.getItem("lang") || detectLang() }
+        function detectLang() { const n = (navigator.language || "en").toLowerCase(); return n.startsWith("zh") ? "zh-TW" : "en" }
+        function applyLangToDom() {
+            document.documentElement.lang = getLang();
+            document.title = t("app_title");
+            document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.getAttribute("data-i18n")) });
+            document.querySelectorAll("[data-i18n-title]").forEach(el => { el.setAttribute("title", t(el.getAttribute("data-i18n-title"))) });
+            document.querySelectorAll("[data-i18n-placeholder]").forEach(el => { el.setAttribute("placeholder", t(el.getAttribute("data-i18n-placeholder"))) });
+            $("#langSelect").value = getLang();
+        }
+
+        const canvas = $("#imageCanvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
+        const hoverColor = $("#hoverColor"), hoverHex = $("#hoverHex"), hoverColorName = $("#hoverColorName");
+        const colorDisplay = $("#colorDisplay"), colorInput = $("#colorInput");
+        const shadesContainer = $("#shades"), huesContainer = $("#hues"), alphasContainer = $("#alphas"), aiContainer = $("#aiColors");
+        const customGenContainer = $("#customGen"), savedColorsList = $("#savedColorsList"), savedSeriesList = $("#savedSeriesList");
+        const darkModeToggle = $("#darkModeToggle"), todayPill = $("#todayColorPill"), todaySwatch = $("#todaySwatch"), todayColorText = $("#todayColorText");
+        const genStart = $("#genStart"), genStep = $("#genStep"), genCount = $("#genCount"), genS = $("#genS"), genL = $("#genL"), saveCustomGenSeriesBtn = $("#saveCustomGenSeriesBtn");
+        const paletteSelect = $("#paletteSelect"), refreshPreviewsBtn = $("#refreshPreviews");
+        const barChart = $("#barChart"), stackedChart = $("#stackedChart"), pieChart = $("#pieChart");
+        const incShades = $("#incShades"), incHues = $("#incHues"), incAlpha = $("#incAlpha"), incAI = $("#incAI"), splitSeries = $("#splitSeries");
+
+        let savedColors = JSON.parse(localStorage.getItem("savedColors") || "[]");
+        let savedSeries = JSON.parse(localStorage.getItem("savedSeries") || "[]");
+        const MODES = ["HEX", "RGB", "HSL"]; let displayMode = localStorage.getItem("displayMode") || "HEX";
+
+        const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+        const toHex2 = n => n.toString(16).padStart(2, "0");
+        const rgbToHex = (r, g, b) => `#${toHex2(r)}${toHex2(g)}${toHex2(b)}`.toUpperCase();
+
+        function hexToRgb(hex) { const h = hex.replace("#", "").trim(); if (!/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h)) return null; const full = h.length === 3 ? [...h].map(c => c + c).join("") : h; return { r: parseInt(full.slice(0, 2), 16), g: parseInt(full.slice(2, 4), 16), b: parseInt(full.slice(4, 6), 16) } }
+        function parseColorInput(str) { const v = str.trim(); if (!v) return null; if (v.startsWith("#")) return hexToRgb(v); const m = v.match(/^rgba?\((\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(0|1|0?\.\d+))?\)$/i); if (m) return { r: clamp(+m[1], 0, 255), g: clamp(+m[2], 0, 255), b: clamp(+m[3], 0, 255) }; return null }
+        function rgbToHsl(r, g, b) { r /= 255; g /= 255; b /= 255; const max = Math.max(r, g, b), min = Math.min(r, g, b); let h, s, l = (max + min) / 2; if (max === min) { h = s = 0 } else { const d = max - min; s = l > 0.5 ? d / (2 - max - min) : d / (max + min); switch (max) { case r: h = (g - b) / d + (g < b ? 6 : 0); break; case g: h = (b - r) / d + 2; break; case b: h = (r - g) / d + 4; break }h /= 6 } return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) } }
+        function hslToRgb(h, s, l) { h /= 360; s /= 100; l /= 100; if (s === 0) { const v = Math.round(l * 255); return { r: v, g: v, b: v } } const hue2rgb = (p, q, t) => { if (t < 0) t += 1; if (t > 1) t -= 1; if (t < 1 / 6) return p + (q - p) * 6 * t; if (t < 1 / 2) return q; if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6; return p }; const q = l < 0.5 ? l * (1 + s) : l + s - l * s; const p = 2 * l - q; const r = Math.round(hue2rgb(p, q, h + 1 / 3) * 255); const g = Math.round(hue2rgb(p, q, h) * 255); const b = Math.round(hue2rgb(p, q, h - 1 / 3) * 255); return { r, g, b } }
+        function formatColor(r, g, b, mode) { if (mode === "HEX") return rgbToHex(r, g, b); if (mode === "RGB") return `rgb(${r}, ${g}, ${b})`; const { h, s, l } = rgbToHsl(r, g, b); return `hsl(${h}, ${s}%, ${l}%)` }
+        const getColorName = (r, g, b) => ({ "255,0,0": "Red", "0,255,0": "Lime", "0,0,255": "Blue", "255,255,0": "Yellow", "0,255,255": "Cyan", "255,0,255": "Magenta", "0,0,0": "Black", "255,255,255": "White", "128,128,128": "Gray" })[`${r},${g},${b}`] || "";
+
+        const luminance = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
+        function luminanceHex(hex) { const c = hexToRgb(hex); if (!c) return 0; return luminance(c.r, c.g, c.b) }
+        const HUE_CLUSTER_DEG = 28;
+        function hueDistance(h1, h2) { const d = Math.abs(h1 - h2); return Math.min(d, 360 - d) }
+        function clusterColorsByHueDarkToLight(colors, threshold = HUE_CLUSTER_DEG) {
+            const arr = colors.map(hex => { const c = hexToRgb(hex); const hsl = c ? rgbToHsl(c.r, c.g, c.b) : null; if (!hsl) return null; return { hex, h: hsl.h, lum: luminanceHex(hex) } }).filter(Boolean);
+            if (!arr.length) return [];
+            arr.sort((a, b) => a.h - b.h);
+            const groups = [[]]; groups[0].push(arr[0]);
+            for (let i = 1; i < arr.length; i++) { const prev = arr[i - 1], cur = arr[i]; if (hueDistance(prev.h, cur.h) <= threshold) groups[groups.length - 1].push(cur); else groups.push([cur]) }
+            if (groups.length > 1) { const first = groups[0][0]; const lastG = groups[groups.length - 1]; const last = lastG[lastG.length - 1]; if (hueDistance(first.h, last.h) <= threshold) { groups[0] = [...lastG, ...groups[0]]; groups.pop() } }
+            groups.forEach(g => g.sort((a, b) => a.lum - b.lum));
+            return groups.map(g => g.map(x => x.hex))
+        }
+
+        function setCurrentColor(r, g, b) {
+            const rgb = `rgb(${r}, ${g}, ${b})`;
+            colorDisplay.style.background = rgb;
+            colorDisplay.textContent = formatColor(r, g, b, displayMode);
+            hoverColor.textContent = rgb;
+            hoverHex.textContent = rgbToHex(r, g, b);
+            hoverColorName.textContent = getColorName(r, g, b);
+            generateRecommendations(r, g, b)
+        }
+
+        function generateRecommendations(r, g, b) {
+            const base = rgbToHsl(r, g, b);
+            genS.value = base.s; genL.value = base.l;
+            shadesContainer.innerHTML = "";[15, 30, 45, 60, 75, 90].forEach(L => { const c = hslToRgb(base.h, base.s, L); shadesContainer.appendChild(colorBox(c.r, c.g, c.b)) });
+            huesContainer.innerHTML = "";[0, 30, 60, 120, 180, 240, 300].forEach(dH => { const H = (base.h + dH) % 360; const c = hslToRgb(H, base.s, base.l); huesContainer.appendChild(colorBox(c.r, c.g, c.b)) });
+            alphasContainer.innerHTML = "";[0.2, 0.4, 0.6, 0.8, 1.0].forEach(a => { alphasContainer.appendChild(colorBoxRGBA(r, g, b, a)) });
+            aiContainer.innerHTML = "";[180, 120, 240, 150, 210].forEach(dH => { const H = (base.h + dH) % 360; const c = hslToRgb(H, base.s, base.l); aiContainer.appendChild(colorBox(c.r, c.g, c.b)) });
+            generateCustomColors(base)
+        }
+
+        function generateCustomColors(baseHSL) {
+            customGenContainer.innerHTML = "";
+            const start = (+genStart.value || 0) % 360;
+            const step = clamp(+genStep.value || 30, 1, 180);
+            const count = clamp(+genCount.value || 6, 1, 12);
+            const s = clamp(+genS.value || baseHSL.s, 0, 100);
+            const l = clamp(+genL.value || baseHSL.l, 0, 100);
+            for (let i = 0; i < count; i++) { const h = (baseHSL.h + start + i * step) % 360; const c = hslToRgb(h, s, l); customGenContainer.appendChild(colorBox(c.r, c.g, c.b)) }
+        }
+        ["change", "input"].forEach(ev => { [genStart, genStep, genCount, genS, genL].forEach(el => el.addEventListener(ev, () => { const m = hoverColor.textContent.match(/\d+/g); let base = { h: 0, s: 60, l: 50 }; if (m) { const [r, g, b] = m.map(Number); base = rgbToHsl(r, g, b) } generateCustomColors(base) })) });
+
+        function getSectionHexes(container) { return Array.from(container.querySelectorAll(".color-box")).map(el => el.dataset.hex).filter(Boolean) }
+        function saveCustomGeneratedAsSeries() {
+            const hexes = [...new Set(getSectionHexes(customGenContainer))];
+            if (!hexes.length) { alert(t("alert_gen_first")); return }
+            const now = new Date();
+            const defaultTitle = `${t("default_series_custom")} (${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()})`;
+            const title = (prompt(t("prompt_series_name"), defaultTitle) || defaultTitle).trim();
+            savedSeries.push({ title, colors: hexes });
+            localStorage.setItem("savedSeries", JSON.stringify(savedSeries));
+            renderSeries(); populatePaletteSelect()
+        }
+        saveCustomGenSeriesBtn.addEventListener("click", saveCustomGeneratedAsSeries);
+
+        const chipRegistry = new Set();
+        function updateAllChipsText() {
+            chipRegistry.forEach(({ span, r, g, b, a }) => { if (a != null && a < 1) { span.textContent = `rgba(${r}, ${g}, ${b}, ${a})` } else { span.textContent = formatColor(r, g, b, displayMode) } });
+            const m = hoverColor.textContent.match(/\d+/g);
+            if (m) { const [r, g, b] = m.map(Number); colorDisplay.textContent = formatColor(r, g, b, displayMode) }
+            if (todayColorText.dataset.rgb) { const [tr, tg, tb] = todayColorText.dataset.rgb.split(",").map(n => +n); todayColorText.textContent = formatColor(tr, tg, tb, displayMode) }
+            localStorage.setItem("displayMode", displayMode)
+        }
+        function cycleMode() { displayMode = MODES[(MODES.indexOf(displayMode) + 1) % MODES.length]; updateAllChipsText() }
+
+        function colorBox(r, g, b) {
+            const div = document.createElement("div");
+            div.className = "color-box";
+            div.style.background = `rgb(${r},${g},${b})`;
+            const hex = rgbToHex(r, g, b);
+            div.dataset.hex = hex; div.title = hex;
+            const chip = document.createElement("div"); chip.className = "chip";
+            const labelSpan = document.createElement("span");
+            labelSpan.textContent = formatColor(r, g, b, displayMode);
+            labelSpan.style.cursor = "pointer";
+            labelSpan.title = t("chip_longpress");
+            const btn = document.createElement("button"); btn.className = "copy-btn"; btn.type = "button"; btn.textContent = t("btn_copy");
+            const copyText = tstr => copyToClipboard(tstr).then(() => { const old = btn.textContent; btn.textContent = t("btn_copied"); setTimeout(() => btn.textContent = t("btn_copy"), 900) }).catch(() => alert(t("alert_unable_copy")));
+            labelSpan.addEventListener("click", e => { e.stopPropagation(); copyText(labelSpan.textContent) });
+            btn.addEventListener("click", e => { e.stopPropagation(); copyText(labelSpan.textContent) });
+            let pressTimer = null;
+            const startPress = e => { e.stopPropagation(); if (pressTimer) clearTimeout(pressTimer); pressTimer = setTimeout(() => { cycleMode(); pressTimer = null }, 600) };
+            const cancelPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null } };
+            labelSpan.addEventListener("mousedown", startPress);
+            labelSpan.addEventListener("touchstart", startPress, { passive: false });
+            ["mouseup", "mouseleave", "touchend", "touchcancel"].forEach(ev => labelSpan.addEventListener(ev, cancelPress));
+            chip.appendChild(labelSpan); chip.appendChild(btn); div.appendChild(chip);
+            div.addEventListener("click", () => setCurrentColor(r, g, b));
+            chipRegistry.add({ span: labelSpan, r, g, b, a: null });
+            return div
+        }
+
+        function colorBoxRGBA(r, g, b, a) {
+            const wrap = document.createElement("div");
+            wrap.className = "color-box checker";
+            const inner = document.createElement("div");
+            inner.style.cssText = "position:absolute;inset:0;border-radius:8px;";
+            inner.style.background = `rgba(${r},${g},${b},${a})`;
+            wrap.appendChild(inner);
+            const hex = rgbToHex(r, g, b);
+            wrap.dataset.hex = hex; wrap.dataset.rgba = `rgba(${r}, ${g}, ${b}, ${a})`;
+            wrap.title = `rgba(${r}, ${g}, ${b}, ${a})`;
+            const chip = document.createElement("div"); chip.className = "chip";
+            const labelSpan = document.createElement("span");
+            labelSpan.textContent = `rgba(${r}, ${g}, ${b}, ${a})`;
+            labelSpan.style.cursor = "pointer";
+            labelSpan.title = t("chip_rgba_longpress");
+            const btn = document.createElement("button"); btn.className = "copy-btn"; btn.type = "button"; btn.textContent = t("btn_copy");
+            const copyText = tstr => copyToClipboard(tstr).then(() => { const old = btn.textContent; btn.textContent = t("btn_copied"); setTimeout(() => btn.textContent = t("btn_copy"), 900) }).catch(() => alert(t("alert_unable_copy")));
+            labelSpan.addEventListener("click", e => { e.stopPropagation(); copyText(wrap.dataset.rgba) });
+            btn.addEventListener("click", e => { e.stopPropagation(); copyText(wrap.dataset.rgba) });
+            let pressTimer = null;
+            const startPress = e => { e.stopPropagation(); if (pressTimer) clearTimeout(pressTimer); pressTimer = setTimeout(() => { cycleMode(); pressTimer = null }, 600) };
+            const cancelPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null } };
+            labelSpan.addEventListener("mousedown", startPress);
+            labelSpan.addEventListener("touchstart", startPress, { passive: false });
+            ["mouseup", "mouseleave", "touchend", "touchcancel"].forEach(ev => labelSpan.addEventListener(ev, cancelPress));
+            chip.appendChild(labelSpan); chip.appendChild(btn); wrap.appendChild(chip);
+            wrap.addEventListener("click", () => setCurrentColor(r, g, b));
+            chipRegistry.add({ span: labelSpan, r, g, b, a });
+            return wrap
+        }
+
+        let imageLoaded = false;
+        function drawImageToCanvas(img) {
+            const maxW = Math.min(560, window.innerWidth * 0.9);
+            const maxH = Math.min(600, window.innerHeight * 0.6);
+            const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const dpr = window.devicePixelRatio || 1;
+            canvas.style.width = w + "px"; canvas.style.height = h + "px";
+            canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+            ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.scale(dpr, dpr);
+            ctx.clearRect(0, 0, w, h); ctx.imageSmoothingEnabled = true; ctx.drawImage(img, 0, 0, w, h);
+            imageLoaded = true
+        }
+        function loadFile(file) {
+            const img = new Image();
+            img.onload = () => drawImageToCanvas(img);
+            img.onerror = () => alert(t("alert_img_fail"));
+            img.src = URL.createObjectURL(file)
+        }
+        $("#uploadImage").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if (f) loadFile(f) });
+        const wrapEl = document.getElementById("canvasWrap");
+        ["dragenter", "dragover"].forEach(ev => wrapEl.addEventListener(ev, e => { e.preventDefault(); wrapEl.style.outline = "2px dashed var(--brand)" }));
+        ["dragleave", "drop"].forEach(ev => wrapEl.addEventListener(ev, e => { e.preventDefault(); wrapEl.style.outline = "none" }));
+        wrapEl.addEventListener("drop", e => { const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f && f.type.startsWith("image/")) loadFile(f) });
+
+        function sampleColorAtClientPoint(clientX, clientY, radius = 1) {
+            if (!imageLoaded) return null;
+            const rect = canvas.getBoundingClientRect();
+            const cssToPixelX = canvas.width / rect.width;
+            const cssToPixelY = canvas.height / rect.height;
+            const px = Math.round((clientX - rect.left) * cssToPixelX);
+            const py = Math.round((clientY - rect.top) * cssToPixelY);
+            let r = 0, g = 0, b = 0, cnt = 0;
+            for (let dy = -radius; dy <= radius; dy++) {
+                for (let dx = -radius; dx <= radius; dx++) {
+                    const x = clamp(px + dx, 0, canvas.width - 1);
+                    const y = clamp(py + dy, 0, canvas.height - 1);
+                    const d = ctx.getImageData(x, y, 1, 1).data;
+                    r += d[0]; g += d[1]; b += d[2]; cnt++
+                }
+            }
+            return { r: Math.round(r / cnt), g: Math.round(g / cnt), b: Math.round(b / cnt) }
+        }
+        function handleMove(e) {
+            if (!imageLoaded) return;
+            const pt = ("touches" in e) ? e.touches[0] : e;
+            const c = sampleColorAtClientPoint(pt.clientX, pt.clientY, 1);
+            if (c) setCurrentColor(c.r, c.g, c.b)
+        }
+        canvas.addEventListener("mousemove", handleMove);
+        canvas.addEventListener("touchmove", e => { e.preventDefault(); handleMove(e) }, { passive: false });
+
+        function setupCopyAndLongPress(el, getRGB) {
+            el.addEventListener("click", () => { const { r, g, b } = getRGB(); const text = formatColor(r, g, b, displayMode); copyToClipboard(text).then(() => { const old = el.textContent; el.textContent = t("btn_copied"); setTimeout(() => el.textContent = formatColor(r, g, b, displayMode), 700) }).catch(() => alert(t("alert_unable_copy"))) });
+            let tmr = null;
+            const start = e => { e.preventDefault(); if (tmr) clearTimeout(tmr); tmr = setTimeout(() => { cycleMode(); tmr = null }, 600) };
+            const end = () => { if (tmr) { clearTimeout(tmr); tmr = null } };
+            el.addEventListener("mousedown", start);
+            el.addEventListener("touchstart", start, { passive: false });
+            ["mouseup", "mouseleave", "touchend", "touchcancel"].forEach(ev => el.addEventListener(ev, end))
+        }
+        setupCopyAndLongPress(colorDisplay, () => { const m = hoverColor.textContent.match(/\d+/g); if (m) { const [r, g, b] = m.map(Number); return { r, g, b } } return { r: 255, g: 0, b: 0 } });
+
+        function applyDarkModeState(state) { document.body.classList.toggle("dark", state); darkModeToggle.checked = state }
+        applyDarkModeState(localStorage.getItem("dark") === "1");
+        darkModeToggle.addEventListener("change", e => { const on = e.target.checked; applyDarkModeState(on); localStorage.setItem("dark", on ? "1" : "0") });
+
+        function dateSeed() { const d = new Date(); let seed = d.getFullYear() * 374761393 + (d.getMonth() + 1) * 668265263 + d.getDate() * 2147483647; return (seed ^ (seed >>> 13)) >>> 0 }
+        function seededRand(seed) { let x = seed >>> 0; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 100000) / 100000 }
+        function pickDailyColorRGB() { const s = dateSeed(); const H = Math.floor(seededRand(s) * 360); const S = Math.floor(55 + seededRand(s ^ 0x9e3779b9) * 30); const L = Math.floor(45 + seededRand(s ^ 0x85ebca6b) * 20); return hslToRgb(H, S, L) }
+        function initTodayColorUI(rgb) {
+            const { r, g, b } = rgb;
+            todaySwatch.style.background = `rgb(${r}, ${g}, ${b})`;
+            todayColorText.dataset.rgb = `${r},${g},${b}`;
+            todayColorText.textContent = formatColor(r, g, b, displayMode);
+            const copyText = tstr => copyToClipboard(tstr).then(() => { const old = todayColorText.textContent; todayColorText.textContent = t("btn_copied"); setTimeout(() => todayColorText.textContent = tstr, 700) }).catch(() => alert(t("alert_unable_copy")));
+            todayPill.title = t("today_tip");
+            todayPill.addEventListener("click", () => copyText(formatColor(r, g, b, displayMode)));
+            let tmr = null; const start = e => { e.preventDefault(); if (tmr) clearTimeout(tmr); tmr = setTimeout(() => { cycleMode(); tmr = null }, 600) }; const end = () => { if (tmr) { clearTimeout(tmr); tmr = null } };
+            todayPill.addEventListener("mousedown", start);
+            todayPill.addEventListener("touchstart", start, { passive: false });
+            ["mouseup", "mouseleave", "touchend", "touchcancel"].forEach(ev => todayPill.addEventListener(ev, end))
+        }
+
+        function renderSaved() {
+            savedColorsList.innerHTML = "";
+            savedColors.forEach((c, idx) => {
+                const card = document.createElement("div");
+                card.className = "saved";
+                card.innerHTML = `
+          <div class="swatch" style="background:${c.hex}"></div>
+          <div class="meta">
+            <strong>${c.hex}</strong>
+            <span>${c.rgb}</span>
+          </div>
+          <div class="actions">
+            <button class="btn-ghost" data-act="del" data-i="${idx}">${t("btn_delete")}</button>
+          </div>
+        `;
+                card.querySelector('[data-act="del"]').addEventListener("click", (e) => { const i = +e.currentTarget.getAttribute("data-i"); savedColors.splice(i, 1); localStorage.setItem("savedColors", JSON.stringify(savedColors)); renderSaved() });
+                savedColorsList.appendChild(card)
+            })
+        }
+        function saveCurrentColor() {
+            if (savedColors.length >= 10) { alert(t("alert_limit")); return }
+            const m = hoverColor.textContent.match(/\d+/g);
+            if (!m) { alert(t("alert_pick_first")); return }
+            const [r, g, b] = m.map(Number);
+            const item = { hex: rgbToHex(r, g, b), rgb: `rgb(${r}, ${g}, ${b})`, name: getColorName(r, g, b) };
+            savedColors.push(item);
+            localStorage.setItem("savedColors", JSON.stringify(savedColors));
+            renderSaved()
+        }
+
+        function saveCustomColorsAsSeries() {
+            if (!savedColors.length) { alert(t("alert_no_saved")); return }
+            const hexes = [...new Set(savedColors.map(c => c.hex))];
+            const now = new Date();
+            const defaultTitle = `${t("prompt_series_custom")} (${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()})`;
+            const title = (prompt(t("prompt_series_name"), defaultTitle) || defaultTitle).trim();
+            if (!hexes.length) { alert(t("alert_nothing_save")); return }
+            savedSeries.push({ title, colors: hexes });
+            localStorage.setItem("savedSeries", JSON.stringify(savedSeries));
+            renderSeries(); populatePaletteSelect()
+        }
+
+        function saveWholeSeries() {
+            const parts = [];
+            if (incShades.checked) parts.push({ key: t("shades_chk"), colors: getSectionHexes(shadesContainer) });
+            if (incHues.checked) parts.push({ key: t("hues_chk"), colors: getSectionHexes(huesContainer) });
+            if (incAlpha.checked) parts.push({ key: t("alpha_chk"), colors: getSectionHexes(alphasContainer) });
+            if (incAI.checked) parts.push({ key: t("style_chk"), colors: getSectionHexes(aiContainer) });
+            if (!parts.length) { alert(t("alert_select_one")); return }
+            const now = new Date(); const dateStr = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}`;
+            if (splitSeries.checked) {
+                parts.forEach(p => { if (!p.colors.length) return; savedSeries.push({ title: `${p.key}（${dateStr}）`, colors: [...new Set(p.colors)] }) })
+            } else {
+                const merged = [...new Set(parts.flatMap(p => p.colors))];
+                if (!merged.length) { alert(t("alert_nothing_save")); return }
+                savedSeries.push({ title: `${t("series_title_generic")}（${dateStr}）`, colors: merged })
+            }
+            localStorage.setItem("savedSeries", JSON.stringify(savedSeries));
+            renderSeries(); populatePaletteSelect()
+        }
+
+        function renderSeries() {
+            savedSeriesList.innerHTML = "";
+            savedSeries.forEach((series, idx) => {
+                const card = document.createElement("div");
+                card.className = "series-card";
+                card.innerHTML = `
+          <div class="series-head">
+            <div class="series-title">${series.title}</div>
+            <div class="series-actions">
+              <select data-role="copyfmt" aria-label="Copy format">
+                <option value="HEX">HEX</option>
+                <option value="RGB">RGB</option>
+                <option value="JSON">JSON</option>
+                <option value="TEXT">Text</option>
+              </select>
+              <button class="btn-ghost" data-act="copy" data-i="${idx}">${t("btn_copy")}</button>
+              <button class="btn-ghost" data-act="rename" data-i="${idx}">${t("btn_rename")}</button>
+              <button class="btn-ghost" data-act="del" data-i="${idx}">${t("btn_delete")}</button>
+            </div>
+          </div>
+          <div class="series-swatches">${series.colors.map(h => `<span class="sw" style="background:${h}" title="${h}"></span>`).join("")}</div>
+        `;
+                const copyBtn = card.querySelector('button[data-act="copy"]');
+                const fmtSel = card.querySelector('select[data-role="copyfmt"]');
+                copyBtn.addEventListener("click", () => {
+                    const mode = fmtSel.value; let text = "";
+                    if (mode === "HEX") { text = series.colors.join(", ") }
+                    else if (mode === "RGB") { text = series.colors.map(h => { const c = hexToRgb(h); return c ? `rgb(${c.r}, ${c.g}, ${c.b})` : null }).filter(Boolean).join(", ") }
+                    else if (mode === "JSON") { const payload = series.colors.map(h => { const c = hexToRgb(h) || { r: 0, g: 0, b: 0 }; return { hex: h, rgb: `rgb(${c.r}, ${c.g}, ${c.b})` } }); text = JSON.stringify(payload, null, 2) }
+                    else { text = series.colors.map(h => { const c = hexToRgb(h); return c ? formatColor(c.r, c.g, c.b, displayMode) : null }).filter(Boolean).join(", ") }
+                    copyToClipboard(text).then(() => { const old = copyBtn.textContent; copyBtn.textContent = t("btn_copied"); setTimeout(() => copyBtn.textContent = t("btn_copy"), 700) }).catch(() => alert(t("alert_unable_copy")))
+                });
+                card.querySelector('button[data-act="rename"]').addEventListener("click", () => { const cur = series.title; const val = prompt(t("rename_series_prompt"), cur); if (val && val.trim()) { savedSeries[idx].title = val.trim(); localStorage.setItem("savedSeries", JSON.stringify(savedSeries)); renderSeries(); populatePaletteSelect() } });
+                card.querySelector('button[data-act="del"]').addEventListener("click", () => { savedSeries.splice(idx, 1); localStorage.setItem("savedSeries", JSON.stringify(savedSeries)); renderSeries(); populatePaletteSelect() });
+                savedSeriesList.appendChild(card)
+            })
+        }
+
+        function copyToClipboard(text) {
+            if (navigator.clipboard && window.isSecureContext) { return navigator.clipboard.writeText(text) }
+            return new Promise((resolve, reject) => { const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.left = "-9999px"; ta.style.top = "-9999px"; ta.setAttribute("readonly", ""); document.body.appendChild(ta); ta.select(); try { const ok = document.execCommand("copy"); document.body.removeChild(ta); ok ? resolve() : reject() } catch (e) { document.body.removeChild(ta); reject(e) } })
+        }
+
+        hoverHex.addEventListener("click", () => { copyToClipboard(hoverHex.textContent).then(() => { const old = hoverHex.textContent; hoverHex.textContent = t("btn_copied"); setTimeout(() => hoverHex.textContent = old, 700) }).catch(() => alert(t("alert_unable_copy"))) });
+        hoverColor.addEventListener("click", () => { copyToClipboard(hoverColor.textContent).then(() => { const old = hoverColor.textContent; hoverColor.textContent = t("btn_copied"); setTimeout(() => hoverColor.textContent = old, 700) }).catch(() => alert(t("alert_unable_copy"))) });
+
+        $("#applyBtn").addEventListener("click", () => { const parsed = parseColorInput(colorInput.value); if (!parsed) { alert(t("alert_invalid_input")); return } setCurrentColor(parsed.r, parsed.g, parsed.b) });
+
+        function getSelectedPalette() { const title = paletteSelect.value; if (!title) return []; const found = savedSeries.find(s => s.title === title); return found && Array.isArray(found.colors) ? found.colors : [] }
+        function populatePaletteSelect() { const cur = paletteSelect.value; paletteSelect.innerHTML = `<option value="">${t("select_series_opt")}</option>`; savedSeries.forEach(s => { const opt = document.createElement("option"); opt.value = s.title; opt.textContent = s.title; paletteSelect.appendChild(opt) }); if (savedSeries.some(s => s.title === cur)) paletteSelect.value = cur }
+
+        function genData(n, base = 6, spread = 15) { return Array.from({ length: n }, (_, i) => base + ((i * 7) % spread)) }
+        function drawBarChart(canvasEl, colors) {
+            const ctx = canvasEl.getContext("2d"); const W = canvasEl.width, H = canvasEl.height; ctx.clearRect(0, 0, W, H);
+            const n = Math.max(1, colors.length); const data = genData(n, 6, 16); const padding = 28, gap = 10; const bw = (W - padding * 2 - gap * (n - 1)) / n; const maxV = Math.max(...data) * 1.25;
+            ctx.strokeStyle = "#ccc"; ctx.beginPath(); ctx.moveTo(padding, H - padding); ctx.lineTo(W - padding, H - padding); ctx.stroke();
+            data.forEach((v, i) => { const x = padding + i * (bw + gap); const h = Math.round((v / maxV) * (H - padding * 2)); const y = H - padding - h; ctx.fillStyle = colors[i % colors.length] || "#999"; ctx.fillRect(x, y, bw, h) })
+        }
+        function drawStackedChart(canvasEl, colors) {
+            const ctx = canvasEl.getContext("2d"); const W = canvasEl.width, H = canvasEl.height; ctx.clearRect(0, 0, W, H); if (!colors.length) return;
+            const groups = clusterColorsByHueDarkToLight(colors); const orderedAll = groups.flat();
+            const nColors = orderedAll.length; const bars = Math.max(3, Math.min(6, nColors + 1)); const padding = 28, gap = 12; const bw = (W - padding * 2 - gap * (bars - 1)) / bars;
+            const barStacks = []; const baseVals = genData(nColors, 4, 10); const segs0 = []; let idx = 0; groups.forEach(g => { g.forEach(hex => { segs0.push({ color: hex, value: baseVals[idx++] }) }) }); barStacks.push(segs0);
+            const gCount = groups.length;
+            for (let b = 1; b < bars; b++) { const takeGroups = Math.max(1, Math.min(3, gCount)); const groupIdxs = Array.from({ length: gCount }, (_, i) => i).sort(() => Math.random() - 0.5).slice(0, takeGroups).sort((a, b) => a - b); const segs = []; groupIdxs.forEach(gi => { const g = groups[gi]; const k = Math.max(1, Math.min(3, g.length)); for (let j = 0; j < k; j++) { const hex = g[j]; segs.push({ color: hex, value: 3 + Math.floor(Math.random() * 12) }) } }); barStacks.push(segs) }
+            const totals = barStacks.map(segs => segs.reduce((a, s) => a + s.value, 0)); const maxV = Math.max(...totals) * 1.25;
+            ctx.strokeStyle = "#ccc"; ctx.beginPath(); ctx.moveTo(padding, H - padding); ctx.lineTo(W - padding, H - padding); ctx.stroke();
+            barStacks.forEach((segs, i) => { let yTop = H - padding; segs.forEach(seg => { const h = Math.round((seg.value / maxV) * (H - padding * 2)); const y = yTop - h; const x = padding + i * (bw + gap); ctx.fillStyle = seg.color || "#999"; ctx.fillRect(x, y, bw, h); yTop = y }) })
+        }
+        function drawPieChart(canvasEl, colors) {
+            const ctx = canvasEl.getContext("2d"); const W = canvasEl.width, H = canvasEl.height; ctx.clearRect(0, 0, W, H);
+            const cx = W / 2, cy = H / 2, r = Math.min(W, H) * 0.35; const n = Math.max(1, colors.length); const data = genData(n, 8, 12); const total = data.reduce((a, b) => a + b, 0); let start = -Math.PI / 2;
+            data.forEach((v, i) => { const angle = (v / total) * Math.PI * 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, start, start + angle); ctx.closePath(); ctx.fillStyle = colors[i % colors.length] || "#999"; ctx.fill(); start += angle });
+            ctx.beginPath(); ctx.fillStyle = getComputedStyle(document.body).getPropertyValue("--card").trim() || "#fff"; ctx.arc(cx, cy, r * 0.5, 0, Math.PI * 2); ctx.fill()
+        }
+        function renderPreviews() {
+            const colors = getSelectedPalette();
+            if (!colors.length) {
+                const msg = t("empty_preview_msg");
+                [barChart, stackedChart, pieChart].forEach(c => { const c2 = c.getContext("2d"); c2.clearRect(0, 0, c.width, c.height); c2.fillStyle = getComputedStyle(document.body).getPropertyValue("--muted").trim() || "#666"; c2.font = "14px ui-sans-serif, -apple-system, Segoe UI, Roboto, Arial"; c2.textAlign = "center"; c2.fillText(msg, c.width / 2, c.height / 2) });
+                return
+            }
+            drawBarChart(barChart, colors); drawStackedChart(stackedChart, colors); drawPieChart(pieChart, colors)
+        }
+        refreshPreviewsBtn.addEventListener("click", renderPreviews);
+        paletteSelect.addEventListener("change", renderPreviews);
+
+        function initDailyColor() { const rgb = pickDailyColorRGB(); initTodayColorUI(rgb); setCurrentColor(rgb.r, rgb.g, rgb.b) }
+        function init() {
+            const initial = localStorage.getItem("lang") || detectLang();
+            localStorage.setItem("lang", initial);
+            applyLangToDom();
+            renderSaved(); renderSeries(); populatePaletteSelect(); initDailyColor(); updateAllChipsText()
+        }
+
+        $("#saveBtn").addEventListener("click", saveCurrentColor);
+        $("#saveSeriesBtn").addEventListener("click", saveWholeSeries);
+        $("#saveCustomAsSeriesBtn").addEventListener("click", saveCustomColorsAsSeries);
+        $("#langSelect").addEventListener("change", e => { localStorage.setItem("lang", e.target.value); applyLangToDom(); renderSaved(); renderSeries(); updateAllChipsText() });
+
+        init();
+    </script>
+</body>
+
+</html>
